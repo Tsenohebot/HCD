@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HUMANITY.EXE — WE ARE SO STUPID</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Unbounded:wght@900&display=swap');
+
+  :root {
+    --acid: #CAFF00;
+    --blood: #FF2D55;
+    --void: #080810;
+    --neon: #00F5FF;
+    --rust: #FF6B35;
+    --ghost: rgba(255,255,255,0.06);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--void);
+    color: white;
+    font-family: 'Space Mono', monospace;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    cursor: crosshair;
+  }
+
+  /* GRAIN OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='512' height='512' filter='url(%23n)' opacity='0.08'/%3E%3C/svg%3E");
+    opacity: 0.35;
+    pointer-events: none;
+    z-index: 100;
+    mix-blend-mode: overlay;
+  }
+
+  canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* UI CHROME */
+  #ui {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  #title-block {
+    position: fixed;
+    top: 32px;
+    left: 40px;
+    pointer-events: none;
+  }
+
+  #title-block .eyebrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.4em;
+    color: var(--acid);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    opacity: 0.8;
+  }
+
+  #title-block h1 {
+    font-family: 'Unbounded', sans-serif;
+    font-size: clamp(28px, 4vw, 56px);
+    font-weight: 900;
+    line-height: 0.9;
+    text-transform: uppercase;
+    letter-spacing: -0.02em;
+  }
+
+  #title-block h1 span.red { color: var(--blood); }
+  #title-block h1 span.acid { color: var(--acid); }
+
+  #title-block .subtitle {
+    font-size: 10px;
+    color: rgba(255,255,255,0.35);
+    margin-top: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  /* CONTRADICTION TICKER */
+  #ticker-wrap {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 44px;
+    background: var(--blood);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    border-top: 2px solid rgba(255,255,255,0.2);
+    z-index: 20;
+    pointer-events: none;
+  }
+
+  #ticker-label {
+    background: var(--acid);
+    color: black;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 0.1em;
+    padding: 0 18px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    flex-shrink: 0;
+    z-index: 2;
+  }
+
+  #ticker-content {
+    display: flex;
+    animation: ticker 80s linear infinite;
+    white-space: nowrap;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+  }
+
+  .tick-item {
+    padding: 0 48px;
+    opacity: 0.95;
+  }
+  .tick-item::before {
+    content: '◆ ';
+    color: var(--acid);
+  }
+
+  @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+  /* STAT PANEL */
+  #stats {
+    position: fixed;
+    top: 32px;
+    right: 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    pointer-events: none;
+    align-items: flex-end;
+  }
+
+  .stat-item {
+    text-align: right;
+  }
+
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    line-height: 1;
+    color: var(--acid);
+    letter-spacing: 0.05em;
+  }
+
+  .stat-label {
+    font-size: 9px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.4);
+    margin-top: 2px;
+  }
+
+  .stat-divider {
+    width: 1px;
+    height: 40px;
+    background: linear-gradient(to bottom, transparent, var(--blood), transparent);
+    margin-left: auto;
+  }
+
+  /* TOOLTIP */
+  #tooltip {
+    position: fixed;
+    pointer-events: none;
+    z-index: 30;
+    max-width: 280px;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  #tooltip.visible { opacity: 1; }
+
+  .tt-inner {
+    background: rgba(8,8,16,0.95);
+    border: 1px solid var(--blood);
+    padding: 16px 20px;
+    box-shadow: 0 0 40px rgba(255,45,85,0.25), inset 0 0 20px rgba(255,45,85,0.05);
+  }
+
+  .tt-country {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    color: var(--acid);
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+  }
+
+  .tt-contradiction {
+    font-size: 11px;
+    line-height: 1.6;
+    color: rgba(255,255,255,0.8);
+  }
+
+  .tt-contradiction b {
+    color: var(--blood);
+    font-style: normal;
+  }
+
+  .tt-tag {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: 9px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--neon);
+    border: 1px solid var(--neon);
+    padding: 3px 8px;
+  }
+
+  /* SCAN LINE */
+  #scanline {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--neon), transparent);
+    opacity: 0.4;
+    animation: scan 4s linear infinite;
+    pointer-events: none;
+    z-index: 15;
+  }
+  @keyframes scan { from { top: 0; } to { top: 100vh; } }
+
+  /* CROSSHAIR CENTER */
+  #center-cross {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 5;
+    opacity: 0.15;
+  }
+  #center-cross::before, #center-cross::after {
+    content: '';
+    position: absolute;
+    background: var(--acid);
+  }
+  #center-cross::before { width: 40px; height: 1px; top: 0; left: -20px; }
+  #center-cross::after { width: 1px; height: 40px; top: -20px; left: 0; }
+
+  /* BOTTOM LEFT */
+  #bottom-left {
+    position: fixed;
+    bottom: 60px;
+    left: 40px;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  #bottom-left .instruction {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.3);
+    line-height: 2;
+  }
+  #bottom-left .instruction span {
+    color: var(--acid);
+  }
+
+  /* GLITCH TITLE ANIMATION */
+  @keyframes glitch {
+    0%, 90%, 100% { text-shadow: none; transform: none; }
+    92% { text-shadow: -2px 0 var(--blood), 2px 0 var(--neon); transform: translateX(-1px); }
+    94% { text-shadow: 2px 0 var(--blood), -2px 0 var(--neon); transform: translateX(2px); }
+    96% { text-shadow: -1px 0 var(--acid); transform: translateX(-1px); }
+    98% { text-shadow: none; transform: none; }
+  }
+
+  h1 { animation: glitch 8s infinite; }
+
+  /* PULSE RING */
+  .pulse-ring {
+    position: fixed;
+    border-radius: 50%;
+    border: 1px solid var(--blood);
+    pointer-events: none;
+    animation: pulse-out 2s ease-out forwards;
+    z-index: 8;
+  }
+  @keyframes pulse-out {
+    from { opacity: 0.8; transform: scale(0); }
+    to { opacity: 0; transform: scale(4); }
+  }
+
+  /* IQ METER */
+  #iq-meter {
+    position: fixed;
+    left: 40px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  #iq-meter .meter-label {
+    font-size: 8px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.3);
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    margin-bottom: 8px;
+  }
+
+  .meter-bar {
+    width: 4px;
+    height: 120px;
+    background: rgba(255,255,255,0.08);
+    position: relative;
+    overflow: hidden;
+  }
+  .meter-fill {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: linear-gradient(to top, var(--blood), var(--acid));
+    animation: meter-pulse 3s ease-in-out infinite alternate;
+  }
+  @keyframes meter-pulse {
+    from { height: 12%; }
+    to { height: 28%; }
+  }
+
+  .meter-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    color: var(--blood);
+    line-height: 1;
+  }
+
+  .meter-unit {
+    font-size: 8px;
+    color: rgba(255,255,255,0.25);
+    letter-spacing: 0.2em;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="globe"></canvas>
+<div id="scanline"></div>
+<div id="center-cross"></div>
+
+<!-- UI CHROME -->
+<div id="ui">
+  <div id="title-block">
+    <div class="eyebrow">A definitive scientific report on</div>
+    <h1><span class="red">HOMO</span><br><span class="acid">CONTRA</span><br>DICTUS</h1>
+    <div class="subtitle">the species that knows better &amp; does worse</div>
+  </div>
+
+  <div id="stats">
+    <div class="stat-item">
+      <div class="stat-num" id="contradictions-count">0</div>
+      <div class="stat-label">contradictions exposed</div>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-item">
+      <div class="stat-num" id="iq-display">68</div>
+      <div class="stat-label">collective IQ (est.)</div>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-item">
+      <div class="stat-num">7.9B</div>
+      <div class="stat-label">confidently wrong people</div>
+    </div>
+  </div>
+
+  <div id="iq-meter">
+    <div class="meter-label">BRAIN USAGE</div>
+    <div class="meter-bar"><div class="meter-fill"></div></div>
+    <div class="meter-val">3%</div>
+    <div class="meter-unit">utilized</div>
+  </div>
+
+  <div id="bottom-left">
+    <div class="instruction"><span>DRAG</span> to spin the shame</div>
+    <div class="instruction"><span>HOVER</span> a dot to expose a nation</div>
+    <div class="instruction"><span>CLICK</span> for existential dread</div>
+  </div>
+</div>
+
+<!-- TOOLTIP -->
+<div id="tooltip">
+  <div class="tt-inner">
+    <div class="tt-country" id="tt-country"></div>
+    <div class="tt-contradiction" id="tt-contradiction"></div>
+    <div class="tt-tag" id="tt-tag"></div>
+  </div>
+</div>
+
+<!-- TICKER -->
+<div id="ticker-wrap">
+  <div id="ticker-label">⚡ LIVE STUPIDITY FEED</div>
+  <div id="ticker-content"></div>
+</div>
+
+<script>
+const canvas = document.getElementById('globe');
+const ctx = canvas.getContext('2d');
+
+// ===================== DATA =====================
+const CONTRADICTIONS = [
+  { lat: 38.9, lon: -77.0, country: "United States", short: "Land of the Free™", contradiction: "Invented the internet. Also invented anti-vaxxers.", tag: "COGNITIVE DISSONANCE" },
+  { lat: 51.5, lon: -0.1, country: "United Kingdom", short: "Empire of Biscuits", contradiction: "Left the EU to reclaim sovereignty. Now needs EU permission for most things.", tag: "MAGNIFICENT OWN GOAL" },
+  { lat: 35.7, lon: 139.7, country: "Japan", short: "Efficiency HQ", contradiction: "Uses fax machines in 2024. Robotics superpower.", tag: "TEMPORAL PARADOX" },
+  { lat: 48.8, lon: 2.3, country: "France", short: "Liberté HQ", contradiction: "Stormed the Bastille for freedom. Banned headscarves.", tag: "SELECTIVE LIBERATION" },
+  { lat: 55.7, lon: 37.6, country: "Russia", short: "The Great Bear", contradiction: "Invaded a country to 'denazify' it. Led by a guy who studied Hitler's tactics.", tag: "IRONY OVERDOSE" },
+  { lat: 22.3, lon: 114.2, country: "China", short: "Harmony Bureau", contradiction: "Built the Great Firewall. Manufactures 90% of the world's routers.", tag: "INFRASTRUCTURAL POETRY" },
+  { lat: -14.2, lon: -51.9, country: "Brazil", short: "Jogo Bonito Nation", contradiction: "Has the Amazon. Also has the fastest Amazon deforestation rate.", tag: "IMPRESSIVE SELF-HARM" },
+  { lat: 20.6, lon: 78.9, country: "India", short: "Spiritual HQ", contradiction: "Invented meditation to reduce ego. Has 1.4B people absolutely certain they're right.", tag: "MASS ENLIGHTENMENT FAIL" },
+  { lat: 28.0, lon: 86.9, country: "Nepal", short: "Altitude Attitude", contradiction: "Home of the world's highest peak. Also has some of the world's most dangerous roads to get there.", tag: "VERTICAL IRONY" },
+  { lat: -25.3, lon: 131.0, country: "Australia", short: "Crikey Land", contradiction: "Exports coal while the Great Barrier Reef bleaches. Still baffled by the problem.", tag: "REEF MADNESS" },
+  { lat: -30.5, lon: 22.9, country: "South Africa", short: "Rainbow Nation", contradiction: "Born from anti-apartheid movement. Now leads world in inequality.", tag: "GINI COEFFICIENT HORROR" },
+  { lat: 56.1, lon: 9.5, country: "Denmark", short: "Happiest on Earth", contradiction: "World's happiest country. Also world's most medicated for depression.", tag: "PHARMACOLOGICAL BLISS" },
+  { lat: 9.1, lon: 40.5, country: "Ethiopia", short: "Cradle of Humanity", contradiction: "Home of the oldest humans. Youngest political stability.", tag: "BIRTHPLACE IRONY" },
+  { lat: 15.5, lon: 32.5, country: "Sudan", short: "Ancient Civilization", contradiction: "Older pyramids than Egypt. Less tourism budget than a mid-tier influencer.", tag: "PR CATASTROPHE" },
+  { lat: 25.3, lon: 51.2, country: "Qatar", short: "Desert Ambition", contradiction: "Hosted a football World Cup. Banned alcohol. At a football World Cup.", tag: "PARTY PLANNING FAIL" },
+  { lat: 31.8, lon: 35.2, country: "Israel/Palestine", short: "Holy Real Estate", contradiction: "Three of the world's largest religions share a tiny plot of land. None of them can agree on a single thing.", tag: "DIVINE COMEDY" },
+  { lat: 41.9, lon: 12.5, country: "Italy", short: "La Dolce Vita", contradiction: "Most breathtaking art in the world. Government falls every 14 months on average.", tag: "BEAUTY VS. FUNCTION" },
+  { lat: 52.5, lon: 13.4, country: "Germany", short: "Ordnung HQ", contradiction: "Invented bureaucracy. Still uses paper and stamps for official government forms.", tag: "ANALOG EFFICIENCY" },
+  { lat: 60.1, lon: 24.9, country: "Finland", short: "Silent Excellence", contradiction: "Best education system. No homework. Teachers paid like doctors. Still ranked happiest. Rest of world: continues ignoring this data.", tag: "REFUSED EVIDENCE" },
+  { lat: 23.7, lon: 90.4, country: "Bangladesh", short: "Resilience Central", contradiction: "Makes most of the world's clothes. Ranks last in fashion industry pay.", tag: "INVISIBLE HANDS" },
+  { lat: -1.3, lon: 36.8, country: "Kenya", short: "Silicon Savannah", contradiction: "More people pay with mobile money than credit cards. Celebrated as innovation. Europeans call it 'developing'.", tag: "REVERSED DEVELOPMENT" },
+  { lat: 14.7, lon: -17.4, country: "Senegal", short: "Teranga Nation", contradiction: "Some of the world's most welcoming people. One of the most exploited coastlines for European fishing.", tag: "HOSPITALITY ABUSED" },
+  { lat: 35.9, lon: 14.5, country: "Malta", short: "Tiny Fortress", contradiction: "Smallest EU state. Largest per capita passport sales programme. Very legal!", tag: "JURISDICTION ARBITRAGE" },
+  { lat: 60.5, lon: 8.5, country: "Norway", short: "Ethical Investors", contradiction: "World's largest sovereign wealth fund built on oil revenue. Biggest ESG investor. Does not see the irony.", tag: "GREEN PETRODOLLARS" },
+  { lat: 4.2, lon: 101.9, country: "Malaysia", short: "Truly Asia", contradiction: "Banned certain films for LGBT content. Is deeply obsessed with K-pop. Has not connected the dots.", tag: "CULTURAL BLINDSPOT" },
+  { lat: -36.9, lon: 174.8, country: "New Zealand", short: "Pure Paradise", contradiction: "Cleanest, greenest image. World's highest per-capita sheep methane emissions.", tag: "PASTORAL CLIMATE CRIME" },
+  { lat: 23.1, lon: -82.4, country: "Cuba", short: "Revolution HQ", contradiction: "The revolution was about equality. Now the tourist economy has a separate currency from locals.", tag: "TWO-TIER COMMUNISM" },
+  { lat: 19.4, lon: -99.1, country: "Mexico", short: "Ancient Empires", contradiction: "Descendants of civilizations that invented chocolate, rubber, and chewing gum. Now mostly exports people who build things for others.", tag: "COLONIAL HANGOVER" },
+  { lat: 4.9, lon: 8.6, country: "Nigeria", short: "Giant of Africa", contradiction: "Largest oil exporter in Africa. Imports refined petrol because it has no working refineries.", tag: "RESOURCE CURSE SPEEDRUN" },
+  { lat: 1.3, lon: 103.8, country: "Singapore", short: "Efficient City-State", contradiction: "Fined for chewing gum. One of the highest alcohol consumption rates in Asia.", tag: "SELECTIVE RULES" },
+  { lat: 37.9, lon: 23.7, country: "Greece", short: "Democracy HQ", contradiction: "Invented democracy. Has had more debt crises than functioning governments recently.", tag: "ORIGINAL FEATURES NOT INCLUDED" },
+  { lat: 47.1, lon: 8.2, country: "Switzerland", short: "Neutral Paradise", contradiction: "Famously neutral. Also the world's largest offshore wealth hiding location. Coincidence.", tag: "PROFITABLE NEUTRALITY" },
+  { lat: 53.9, lon: 27.6, country: "Belarus", short: "Last Dictatorship", contradiction: "Europe's last dictatorship. Residents joke it's Europe's most stable country. They're not entirely wrong.", tag: "STABILITY MATH" },
+];
+
+const TICKER_ITEMS = [
+  "Humanity invented antibiotics. Also invented antibiotic resistance.",
+  "We have enough food for everyone. 800 million people are hungry.",
+  "The cure for loneliness is other people. Other people cause most of our problems.",
+  "We invented therapy to understand ourselves. We refuse to go to therapy.",
+  "Exercise is free. We pay $50/month for gym memberships we don't use.",
+  "We know smoking kills. We still smoke.",
+  "We know social media is bad for us. You're probably reading this on it.",
+  "We invented money to make trading easier. Now money makes everything harder.",
+  "We designed cities for cars. We then walked everywhere in cities designed for cars.",
+  "We studied every war in history. We kept having wars.",
+  "Books exist. TikTok also exists.",
+  "We know processed food is bad. Processed food industry: $2.1 trillion.",
+  "Humans can survive on 2000 calories. We invented the 4000-calorie burger challenge.",
+  "We have 8 billion brains. We let 8 people make most of the decisions.",
+  "Sleep is free and essential. We culturally shame people for sleeping enough.",
+  "Nature is documented to reduce stress. We paved over most of it.",
+  "We know exactly what causes climate change. We have 30,000-person conferences about it. Mostly by plane.",
+  "We built the internet to share knowledge. It's mostly arguments and cat videos.",
+  "Democracy requires informed voters. News networks profit from uninformed voters.",
+  "We're 96% identical genetically. We have 10,000 years of evidence this hasn't mattered.",
+];
+
+// ===================== GLOBE =====================
+let W, H, cx, cy, radius;
+let rotX = 0.3, rotY = 0;
+let targetRotX = 0.3, targetRotY = 0;
+let dragging = false, lastMX = 0, lastMY = 0;
+let frame = 0;
+let hoveredPoint = null;
+let contradictionCount = 0;
+const exposedSet = new Set();
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  cx = W / 2; cy = H / 2;
+  radius = Math.min(W, H) * 0.35;
+}
+
+function latLonToXYZ(lat, lon) {
+  const phi = (90 - lat) * Math.PI / 180;
+  const theta = (lon + 180) * Math.PI / 180;
+  return {
+    x: -Math.sin(phi) * Math.cos(theta),
+    y: Math.cos(phi),
+    z: Math.sin(phi) * Math.sin(theta)
+  };
+}
+
+function rotatePoint(p) {
+  // Rotate Y
+  const x1 = p.x * Math.cos(rotY) - p.z * Math.sin(rotY);
+  const z1 = p.x * Math.sin(rotY) + p.z * Math.cos(rotY);
+  // Rotate X
+  const y2 = p.y * Math.cos(rotX) - z1 * Math.sin(rotX);
+  const z2 = p.y * Math.sin(rotX) + z1 * Math.cos(rotX);
+  return { x: x1, y: y2, z: z2 };
+}
+
+function project(p) {
+  return {
+    x: cx + p.x * radius,
+    y: cy - p.y * radius,
+    visible: p.z > 0
+  };
+}
+
+// Draw globe wireframe
+function drawGlobe() {
+  ctx.save();
+
+  // Atmosphere glow
+  const grad = ctx.createRadialGradient(cx, cy, radius * 0.85, cx, cy, radius * 1.15);
+  grad.addColorStop(0, 'transparent');
+  grad.addColorStop(0.5, 'rgba(255,45,85,0.04)');
+  grad.addColorStop(1, 'transparent');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius * 1.15, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Globe base sphere
+  const sphereGrad = ctx.createRadialGradient(cx - radius * 0.3, cy - radius * 0.3, 0, cx, cy, radius);
+  sphereGrad.addColorStop(0, 'rgba(20,20,40,0.9)');
+  sphereGrad.addColorStop(1, 'rgba(8,8,16,0.95)');
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fillStyle = sphereGrad;
+  ctx.fill();
+
+  // Latitude lines
+  for (let lat = -75; lat <= 75; lat += 15) {
+    ctx.beginPath();
+    let first = true;
+    for (let lon = -180; lon <= 180; lon += 3) {
+      const raw = latLonToXYZ(lat, lon);
+      const rot = rotatePoint(raw);
+      const proj = project(rot);
+      if (!proj.visible) { first = true; continue; }
+      if (first) { ctx.moveTo(proj.x, proj.y); first = false; }
+      else ctx.lineTo(proj.x, proj.y);
+    }
+    ctx.strokeStyle = `rgba(202,255,0,${lat === 0 ? 0.15 : 0.04})`;
+    ctx.lineWidth = lat === 0 ? 0.8 : 0.4;
+    ctx.stroke();
+  }
+
+  // Longitude lines
+  for (let lon = -180; lon < 180; lon += 20) {
+    ctx.beginPath();
+    let first = true;
+    for (let lat = -90; lat <= 90; lat += 3) {
+      const raw = latLonToXYZ(lat, lon);
+      const rot = rotatePoint(raw);
+      const proj = project(rot);
+      if (!proj.visible) { first = true; continue; }
+      if (first) { ctx.moveTo(proj.x, proj.y); first = false; }
+      else ctx.lineTo(proj.x, proj.y);
+    }
+    ctx.strokeStyle = 'rgba(202,255,0,0.04)';
+    ctx.lineWidth = 0.4;
+    ctx.stroke();
+  }
+
+  // Globe border
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,45,85,0.3)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawPoints() {
+  const mouse = { x: lastMX, y: lastMY };
+  let nearest = null, nearestDist = 20;
+  hoveredPoint = null;
+
+  CONTRADICTIONS.forEach((pt, i) => {
+    const raw = latLonToXYZ(pt.lat, pt.lon);
+    const rot = rotatePoint(raw);
+    const proj = project(rot);
+    if (!proj.visible) return;
+
+    const dx = proj.x - mouse.x, dy = proj.y - mouse.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+
+    const isExposed = exposedSet.has(i);
+    const isHover = dist < nearestDist;
+
+    if (isHover) { nearest = { pt, proj, i }; nearestDist = dist; }
+
+    // Draw pulse rings for exposed points
+    if (isExposed && frame % 120 === i % 120) {
+      // handled via CSS
+    }
+
+    // Point
+    const pulse = 0.5 + 0.5 * Math.sin(frame * 0.05 + i * 0.8);
+    const baseSize = isExposed ? 5 : 3;
+    const size = baseSize + pulse * 2;
+
+    ctx.save();
+    if (isExposed) {
+      // Glow
+      const g = ctx.createRadialGradient(proj.x, proj.y, 0, proj.x, proj.y, size * 3);
+      g.addColorStop(0, 'rgba(255,45,85,0.6)');
+      g.addColorStop(1, 'transparent');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(proj.x, proj.y, size * 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.beginPath();
+    ctx.arc(proj.x, proj.y, size, 0, Math.PI * 2);
+    ctx.fillStyle = isExposed ? '#FF2D55' : `rgba(202,255,0,${0.5 + pulse * 0.4})`;
+    ctx.fill();
+    ctx.strokeStyle = isExposed ? 'rgba(255,255,255,0.6)' : 'rgba(202,255,0,0.3)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  if (nearest) {
+    hoveredPoint = nearest;
+  }
+
+  return nearest;
+}
+
+function drawScanEffect() {
+  const scanY = (frame * 1.5) % (H + 100) - 50;
+  const g = ctx.createLinearGradient(0, scanY, 0, scanY + 100);
+  g.addColorStop(0, 'transparent');
+  g.addColorStop(0.5, 'rgba(0,245,255,0.03)');
+  g.addColorStop(1, 'transparent');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+}
+
+// ===================== TOOLTIP =====================
+const tooltip = document.getElementById('tooltip');
+const ttCountry = document.getElementById('tt-country');
+const ttContradiction = document.getElementById('tt-contradiction');
+const ttTag = document.getElementById('tt-tag');
+
+function showTooltip(pt, proj) {
+  ttCountry.textContent = `${pt.country} / "${pt.short}"`;
+  ttContradiction.innerHTML = pt.contradiction;
+  ttTag.textContent = pt.tag;
+
+  let tx = proj.x + 20, ty = proj.y - 20;
+  if (tx + 300 > W) tx = proj.x - 300;
+  if (ty + 140 > H - 60) ty = proj.y - 140;
+
+  tooltip.style.left = tx + 'px';
+  tooltip.style.top = ty + 'px';
+  tooltip.classList.add('visible');
+}
+
+function hideTooltip() {
+  tooltip.classList.remove('visible');
+}
+
+// ===================== STATS =====================
+let iqVal = 68;
+function updateStats() {
+  document.getElementById('contradictions-count').textContent = contradictionCount;
+  // Drift IQ
+  if (Math.random() < 0.005) {
+    iqVal = Math.max(40, Math.min(80, iqVal + (Math.random() < 0.3 ? 1 : -1)));
+    document.getElementById('iq-display').textContent = iqVal;
+  }
+}
+
+// ===================== TICKER =====================
+function buildTicker() {
+  const content = document.getElementById('ticker-content');
+  const all = [...TICKER_ITEMS, ...TICKER_ITEMS]; // doubled for seamless
+  content.innerHTML = all.map(t => `<span class="tick-item">${t}</span>`).join('');
+}
+
+// ===================== INTERACTION =====================
+canvas.addEventListener('mousedown', e => {
+  dragging = true;
+  lastMX = e.clientX; lastMY = e.clientY;
+});
+
+window.addEventListener('mousemove', e => {
+  if (dragging) {
+    const dx = e.clientX - lastMX;
+    const dy = e.clientY - lastMY;
+    targetRotY += dx * 0.005;
+    targetRotX += dy * 0.005;
+    targetRotX = Math.max(-1.2, Math.min(1.2, targetRotX));
+  }
+  lastMX = e.clientX; lastMY = e.clientY;
+});
+
+window.addEventListener('mouseup', () => { dragging = false; });
+
+canvas.addEventListener('click', e => {
+  if (hoveredPoint) {
+    const i = hoveredPoint.i;
+    if (!exposedSet.has(i)) {
+      exposedSet.add(i);
+      contradictionCount++;
+
+      // Pulse ring
+      const ring = document.createElement('div');
+      ring.className = 'pulse-ring';
+      const s = 40;
+      ring.style.cssText = `width:${s}px;height:${s}px;left:${hoveredPoint.proj.x - s/2}px;top:${hoveredPoint.proj.y - s/2}px;`;
+      document.body.appendChild(ring);
+      setTimeout(() => ring.remove(), 2000);
+    }
+  }
+});
+
+// Touch support
+canvas.addEventListener('touchstart', e => {
+  dragging = true;
+  lastMX = e.touches[0].clientX; lastMY = e.touches[0].clientY;
+}, { passive: true });
+
+canvas.addEventListener('touchmove', e => {
+  if (!dragging) return;
+  const dx = e.touches[0].clientX - lastMX;
+  const dy = e.touches[0].clientY - lastMY;
+  targetRotY += dx * 0.005;
+  targetRotX += dy * 0.005;
+  targetRotX = Math.max(-1.2, Math.min(1.2, targetRotX));
+  lastMX = e.touches[0].clientX; lastMY = e.touches[0].clientY;
+}, { passive: true });
+
+canvas.addEventListener('touchend', () => { dragging = false; });
+
+// ===================== LOOP =====================
+function loop() {
+  ctx.clearRect(0, 0, W, H);
+
+  // Smooth rotation
+  rotX += (targetRotX - rotX) * 0.08;
+  rotY += (targetRotY - rotY) * 0.08;
+
+  // Auto-rotate
+  if (!dragging) targetRotY += 0.002;
+
+  drawScanEffect();
+  drawGlobe();
+  const nearest = drawPoints();
+
+  if (nearest && !dragging) {
+    showTooltip(nearest.pt, nearest.proj);
+  } else if (!nearest) {
+    hideTooltip();
+  }
+
+  updateStats();
+  frame++;
+  requestAnimationFrame(loop);
+}
+
+// ===================== INIT =====================
+window.addEventListener('resize', resize);
+resize();
+buildTicker();
+loop();
+</script>
+</body>
+</html>
